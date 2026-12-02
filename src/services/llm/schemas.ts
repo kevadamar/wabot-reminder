@@ -57,19 +57,25 @@ export function parseNlpModelOutput(text: string, now: Date): NlpModelOutput {
   try {
     data = JSON.parse(extractJsonObject(text)) as Record<string, unknown>;
   } catch (err) {
-    if (err instanceof LlmError) throw err;
-    throw new LlmError('invalid_output');
+    if (err instanceof LlmError && err.detail) throw err;
+    throw new LlmError('invalid_output', undefined, undefined, { detail: 'bukan JSON' });
   }
   if (typeof data.isTask !== 'boolean' || typeof data.taskTitle !== 'string' || data.taskTitle.length > 4000) {
-    throw new LlmError('invalid_output');
+    throw new LlmError('invalid_output', undefined, undefined, { detail: 'bentuk JSON tidak sesuai' });
   }
   let deadline: string | null = null;
   if (data.deadline !== undefined && data.deadline !== null && data.deadline !== '') {
-    if (typeof data.deadline !== 'string') throw new LlmError('invalid_output');
+    if (typeof data.deadline !== 'string') {
+      throw new LlmError('invalid_output', undefined, undefined, { detail: 'deadline bukan teks' });
+    }
     const parsed = new Date(data.deadline);
-    if (Number.isNaN(parsed.getTime())) throw new LlmError('invalid_output');
+    if (Number.isNaN(parsed.getTime())) {
+      throw new LlmError('invalid_output', undefined, undefined, { detail: 'deadline tidak bisa dibaca' });
+    }
     const delta = parsed.getTime() - now.getTime();
-    if (delta < -2 * YEAR_MS || delta > 5 * YEAR_MS) throw new LlmError('invalid_output');
+    if (delta < -2 * YEAR_MS || delta > 5 * YEAR_MS) {
+      throw new LlmError('invalid_output', undefined, undefined, { detail: 'deadline di luar rentang' });
+    }
     deadline = parsed.toISOString();
   }
   let reminderLeadMinutes: number | null = null;

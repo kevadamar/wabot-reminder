@@ -73,6 +73,25 @@ describe('Antigravity bridge', () => {
     expect((await first).status).toBe(200);
   });
 
+  it('reports an unrecognized model without returning the CLI error text', async () => {
+    const response = await handleBridgeRequest(post('{"prompt":"halo"}', { Authorization: 'Bearer bridge-token' }), deps({
+      spawn: () => ({
+        stdout: new Response(JSON.stringify({
+          status: 'ERROR',
+          response: '',
+          error: 'model gemini-3.8-flash-low is not recognized as a known model\nAvailable models:\n  secret-model-list',
+        })).body,
+        stderr: new Response('model gemini-3.8-flash-low is not recognized as a known model').body,
+        exited: Promise.resolve(1),
+      }),
+    }));
+    const body = await response.text();
+    expect(response.status).toBe(400);
+    expect(body).toContain('model_not_recognized');
+    expect(body).not.toContain('secret-model-list');
+    expect(body).not.toContain('gemini-3.8-flash-low');
+  });
+
   it('does not return stderr when the CLI fails', async () => {
     const response = await handleBridgeRequest(post('{"prompt":"halo"}', { Authorization: 'Bearer bridge-token' }), deps({
       spawn: () => ({
@@ -205,14 +224,14 @@ describe('Antigravity bridge', () => {
     it('passes --model when specified in deps', async () => {
       let command: string[] = [];
       await handleBridgeRequest(post('{"prompt":"halo"}', auth), deps({
-        model: 'gemini-3.8-flash-low',
+        model: 'gemini-4-hydrogen-low',
         spawn: (cmd) => {
           command = cmd;
           return agyJson({ status: 'SUCCESS', response: 'ok' });
         },
       }));
       expect(command).toContain('--model');
-      expect(command[command.indexOf('--model') + 1]).toBe('gemini-3.8-flash-low');
+      expect(command[command.indexOf('--model') + 1]).toBe('gemini-4-hydrogen-low');
     });
 
     it('returns 499 client_aborted when client aborts the request', async () => {

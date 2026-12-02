@@ -103,9 +103,15 @@ async function resolveQuotedTask(
   return { task: null, isExplicitQuote: true };
 }
 
-export function formatDateTime(date: Date, timezone = 'Asia/Jakarta'): string {
+function calendarYear(date: Date, timezone: string): string | undefined {
+  return new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric' })
+    .formatToParts(date)
+    .find((part) => part.type === 'year')?.value;
+}
+
+export function formatDateTime(date: Date, timezone = 'Asia/Jakarta', now: Date = new Date()): string {
   try {
-    return date.toLocaleString('id-ID', {
+    const options: Intl.DateTimeFormatOptions = {
       timeZone: timezone,
       weekday: 'long',
       day: 'numeric',
@@ -114,7 +120,11 @@ export function formatDateTime(date: Date, timezone = 'Asia/Jakarta'): string {
       minute: '2-digit',
       hour12: false,
       timeZoneName: 'short',
-    });
+    };
+    if (calendarYear(date, timezone) !== calendarYear(now, timezone)) {
+      options.year = 'numeric';
+    }
+    return date.toLocaleString('id-ID', options);
   } catch {
     return date.toISOString();
   }

@@ -7,6 +7,7 @@ import {
   mergeRisk,
   type PageRiskInput,
 } from '../../src/services/risk.js';
+import { LlmError } from '../../src/services/llm/errors.js';
 import { parseNlpModelOutput, parseVisionModelOutput } from '../../src/services/llm/schemas.js';
 import { parseTaskMessage } from '../../src/services/nlp.js';
 import type { LlmProvider } from '../../src/services/llm/types.js';
@@ -225,6 +226,21 @@ describe('LLM risk output', () => {
       now
     );
     expect(invalid.risk).toEqual({ category: 'none', reason: null });
+  });
+
+  it('names why an NLP payload is rejected', () => {
+    const reject = (text: string) => {
+      try {
+        parseNlpModelOutput(text, now);
+      } catch (err) {
+        return err instanceof LlmError ? err.detail : '';
+      }
+      return '';
+    };
+    expect(reject('bukan json')).toBe('bukan JSON');
+    expect(reject('{"taskTitle":"x","needsDeadline":true,"sentiment":"neutral"}')).toBe('bentuk JSON tidak sesuai');
+    expect(reject('{"isTask":true,"taskTitle":"x","needsDeadline":false,"sentiment":"neutral","deadline":"bukan-tanggal"}')).toBe('deadline tidak bisa dibaca');
+    expect(reject('{"isTask":true,"taskTitle":"x","needsDeadline":false,"sentiment":"neutral","deadline":"1990-01-01T00:00:00.000Z"}')).toBe('deadline di luar rentang');
   });
 
   it('parses the vision risk category, defaulting suspicious images to scam', () => {

@@ -109,6 +109,14 @@ const NO_TOOLS_VISION =
 
 type AgyUsage = { promptTokens?: number; outputTokens?: number; thoughtTokens?: number; totalTokens?: number };
 
+function cliErrorLine(stdout: string): string {
+  try {
+    const body = JSON.parse(stdout.trim()) as { error?: unknown };
+    if (typeof body.error === 'string') return body.error.split('\n')[0]?.trim() ?? '';
+  } catch {}
+  return '';
+}
+
 /** Reads `agy --output-format json`; falls back to plain text for CLIs that print text only. */
 function parseAgyOutput(raw: string): { text: string; deniedActions: string[]; usage: AgyUsage | null } {
   const trimmed = raw.trim();
@@ -263,7 +271,10 @@ async function processRequest(req: Request, url: URL, deps: BridgeDeps, trace: R
     const errOutput = await Promise.race([new Response(proc.stderr ?? undefined).text(), cancel]);
     trace.exitCode = exitCode;
     if (exitCode !== 0) {
-      trace.stderr = errOutput;
+      trace.stderr = errOutput || cliErrorLine(output);
+      if (/not recognized as a known model/i.test(`${errOutput}\n${output}`)) {
+        return Response.json({ error: 'model_not_recognized' }, { status: 400 });
+      }
       return Response.json({ error: 'cli_failed' }, { status: 502 });
     }
     const parsed = parseAgyOutput(output);
@@ -292,7 +303,7 @@ if (import.meta.main) {
   if (!token) {
     console.warn('⚠️ ANTIGRAVITY_BRIDGE_TOKEN kosong. Pasang token sebelum bridge bisa dijangkau dari container.');
   }
-  const model = process.env.ANTIGRAVITY_MODEL?.trim() || 'gemini-3.8-flash-low';
+  const model = process.env.ANTIGRAVITY_MODEL?.trim() || 'gemini-4-hydrogen-low';
   const processTimeoutMs = Number(process.env.ANTIGRAVITY_TIMEOUT_MS || 30_000);
   const logPayloads = process.env.BRIDGE_LOG_PAYLOADS?.trim().toLowerCase() === 'true';
   const payloadMaxChars = Number(process.env.BRIDGE_LOG_PAYLOAD_MAX_CHARS || 2000);
@@ -318,7 +329,7 @@ if (import.meta.main) {
       });
     },
   });
-  console.log(`✅ Antigravity CLI Bridge siap di http://${HOST}:${PORT}`);
+  console.log(`✅ Antigravity CLI Bridge siap di http://${HOST}:${PORT} (model ${model})`);
   if (logPayloads) {
     console.warn('⚠️ BRIDGE_LOG_PAYLOADS aktif: isi prompt/output (disensor & dipotong) ikut dicatat di log bridge.');
   }

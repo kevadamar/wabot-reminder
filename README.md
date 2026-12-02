@@ -418,6 +418,8 @@ Jika Anda sudah menginstal **Antigravity CLI** (`agy`) di VPS/Host server (di lu
    ```
    Bridge mendengarkan `127.0.0.1:7860` secara default. Kalau container harus menjangkaunya, jalankan dengan `HOST` yang mengarah ke gateway Docker (bukan `0.0.0.0` yang terbuka ke internet) dan tutup port itu di firewall.
 
+   Model CLI diatur di proses bridge lewat `ANTIGRAVITY_MODEL` (bukan di env bot). Default-nya `gemini-4-hydrogen-low`. Cek id yang valid dengan `agy models`. Effort lain dalam keluarga yang sama: `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`. Nilai ini dibaca sekali saat proses bridge mulai, jadi ubah env lalu restart proses bridge.
+
 2. **Pasang token yang sama di host dan di container**:
    ```bash
    openssl rand -hex 32
