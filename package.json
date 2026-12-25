@@ -42,19 +42,19 @@
     "@types/bun": "latest",
     "@types/qrcode-terminal": "^0.12.2",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1164.0",
-    "@google/genai": "^3.6.1",
-    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@google/genai": "^3.12.0",
+    "@whiskeysockets/baileys": "^7.2.4",
     "chrono-node": "^2.10.3",
     "drizzle-orm": "^0.45.4",
-    "file-type": "^22.3.0",
+    "file-type": "^22.4.0",
     "pino": "^10.4.0",
-    "playwright-core": "1.65.0",
-    "postgres": "^4.2.0",
+    "playwright-core": "1.66.1",
+    "postgres": "^4.3.0",
     "qrcode-terminal": "^0.12.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   }
 }
