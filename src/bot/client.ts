@@ -1,6 +1,7 @@
 import makeWASocket, {
   DisconnectReason,
   fetchLatestWaWebVersion,
+  makeCacheableSignalKeyStore,
   useMultiFileAuthState,
   jidNormalizedUser,
 } from '@whiskeysockets/baileys';
@@ -48,6 +49,21 @@ export function stopBot(): void {
   currentSocket = null;
 }
 
+export function getDisconnectDetails(lastDisconnect: { error?: unknown } | undefined): {
+  statusCode: number | undefined;
+  reason: string | undefined;
+  shouldReconnect: boolean;
+} {
+  const error = lastDisconnect?.error as Boom | Error | undefined;
+  const statusCode = error && 'output' in error ? error.output?.statusCode : undefined;
+  const reason = error?.message;
+  return {
+    statusCode,
+    reason,
+    shouldReconnect: statusCode !== DisconnectReason.loggedOut,
+  };
+}
+
 export async function startBot() {
   await ensureAuthDirectory(config.authDir);
   const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
@@ -60,7 +76,10 @@ export async function startBot() {
 
   const sock = makeWASocket({
     version,
-    auth: state,
+    auth: {
+      creds: state.creds,
+      keys: makeCacheableSignalKeyStore(state.keys, logger),
+    },
     logger,
     printQRInTerminal: false,
     generateHighQualityLinkPreview: false,
@@ -86,15 +105,17 @@ export async function startBot() {
     }
 
     if (connection === 'close') {
-      const shouldReconnect =
-        (lastDisconnect?.error as Boom)?.output?.statusCode !== DisconnectReason.loggedOut;
+      const { statusCode, reason, shouldReconnect } = getDisconnectDetails(lastDisconnect);
       stopScheduler();
       runtimeHealth.whatsappStatus = shouldReconnect ? 'reconnecting' : 'logged_out';
       runtimeHealth.whatsappChangedAt = new Date();
       telemetry.increment('whatsapp_connection_total', {
         outcome: shouldReconnect ? 'reconnecting' : 'logged_out',
       });
-      logger.warn({ event: 'whatsapp_connection_closed', shouldReconnect }, 'WhatsApp connection closed');
+      logger.warn(
+        { event: 'whatsapp_connection_closed', shouldReconnect, statusCode, reason },
+        'WhatsApp connection closed'
+      );
       if (shouldReconnect && !stopping && !reconnectTimeout) {
         reconnectTimeout = setTimeout(() => {
           reconnectTimeout = null;
