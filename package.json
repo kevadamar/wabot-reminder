@@ -45,7 +45,7 @@
     "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@google/genai": "^3.12.0",
     "@whiskeysockets/baileys": "7.3.1",
     "chrono-node": "^2.10.3",
@@ -53,7 +53,7 @@
     "file-type": "^22.4.0",
     "pino": "^10.4.0",
     "playwright-core": "1.66.1",
-    "postgres": "^4.3.0",
+    "postgres": "^4.4.0",
     "qrcode-terminal": "^0.12.0",
     "sharp": "^0.35.6"
   }
